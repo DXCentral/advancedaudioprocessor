@@ -1,4 +1,4 @@
-# Advanced Audio Processing for SDR# — Studio preview 0.7.1
+# Advanced Audio Processing for SDR# — Studio preview 0.7.2
 
 Preset-driven listening EQ for SDR# 1922 Beta on Windows x64 / .NET 10. Includes a traditional 15-band equalizer, MW/FM/NOAA Weather Radio presets, custom presets, A/B comparisons, quadrature listening modes, sideband preference, Pan and experimental model-based impulse repair.
 
@@ -15,7 +15,19 @@ Existing Audio EQ users: replace the same `SDRSharp.AudioEQ.dll` with this build
 
 ## Installed version
 
-**0.7.1.0** is visible in both the compact docked panel and full interface, and in the floating-window title and Show/Hide caption.
+**0.7.2.0** is visible in both the compact docked panel and full interface, and in the floating-window title and Show/Hide caption.
+
+## New in 0.7.2: automatic Pulse Repair stream conditioning
+
+Pulse Repair now uses the incoming IQ rate and selected IF bandwidth to recognize an unnecessarily broad channel stream. Older SDR# beta builds can provide 57 kS/s at a 7.410 kHz bandwidth, while newer builds provide 14.25 kS/s. That wider input can make the same repair settings behave differently.
+
+For an oversized stream, AAP uses SDR#'s native IQ resampler to narrow the input, runs the existing pulse-fit and predictive stages at the appropriate lower rate, and restores SDR#'s original stream rate and sample count. Normal-width streams retain the existing direct processing path. This follows bandwidth/rate changes automatically and preserves the full selected passband, including LSB/USB. No extra setting is required. Disabling Pulse Repair bypasses the entire stage; saved raw IQ is unchanged.
+
+The module shows **Auto · 14.25 kS/s**, for example, when conditioning is active. **Status details** lists input/repair rates and total delay. In the tested March-beta KWRT case total delay is approximately **43.3 ms**, about 7.4 ms more than the direct repair path. A bandwidth/rate change or enabling the stage resets its history and can briefly interrupt audio. Unsupported input rates/modes or incompatible resampler framing are reported as bypassed.
+
+Native checks cover the supplied October 13 KWRT passage at **1370 kHz, DSB / Native Audio, 7.410 kHz**, strengths 50/61/75/100%, and UI selection at 61%, in both March and New 64bit hosts. At 61% the older host's largest captured audio peaks fall by roughly 3 dB while overall RMS changes by less than 0.4 dB. These are mixed-audio measurements, not a noise-only or intelligibility score; remaining pops and wanted speech still need listening comparisons.
+
+Sixteen controlled native cases cover clean AM modulation and added pulses at 14.25/57/64/96 kS/s, including a strong out-of-band AM neighbor. Tested clean-tone gain error is below 0.4 dB, with no non-finite output, adapter framing failures or measured steady managed allocation. Rate/bandwidth transitions and disabled sample preservation pass. The newer 14.25 kS/s path is unchanged in the recorded comparison. This does not claim a new CCC/Neural NR benchmark or complete removal of every noise source. See `VALIDATION.json` for the exact release-binary checks.
 
 ## New in 0.7.1: Studio presentation and narrow-dock fixes
 
