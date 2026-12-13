@@ -1,4 +1,4 @@
-# Advanced Audio Processing for SDR# — Studio preview 0.7.2
+# Advanced Audio Processing for SDR# — Studio preview 0.8.0
 
 Preset-driven listening EQ for SDR# 1922 Beta on Windows x64 / .NET 10. Includes a traditional 15-band equalizer, MW/FM/NOAA Weather Radio presets, custom presets, A/B comparisons, quadrature listening modes, sideband preference, Pan and experimental model-based impulse repair.
 
@@ -15,7 +15,35 @@ Existing Audio EQ users: replace the same `SDRSharp.AudioEQ.dll` with this build
 
 ## Installed version
 
-**0.7.2.0** is visible in both the compact docked panel and full interface, and in the floating-window title and Show/Hide caption.
+**0.8.0.0** is visible in both the compact docked panel and full interface, and in the floating-window title and Show/Hide caption.
+
+## New in 0.8.0: live EQ spectrum and filtered carrier references
+
+**Live audio** on the Equalizer page overlays actual incoming and outgoing AAP audio on the calculated gold EQ curve. Gray-blue **IN** and cyan **OUT** use the same right-hand **dBFS** scale; gold uses the left-hand **dB gain** scale. It is a frequency spectrum, not a time waveform. Stereo channels are combined as power, so opposite-phase binaural audio does not disappear through a mono sum. Input is aligned with AAP's fixed presentation delay for comparison. EQ filter phase, RMS matching, listening presentation, Pan, output trim and peak protection can all affect the actual output; gold remains the calculated tone/trim response, excluding dynamic matching/protection and listening effects.
+
+The live display starts enabled, is remembered, and can be switched off for the response-only view. Analysis/capture stops when Studio is hidden or the EQ tab is not selected. With AAP processing off, the display can still compare native passthrough audio. Pausing playback retains the last traces with a no-fresh-audio label. The shared spectrum scale is derived from the incoming audio and is independent of the gold gain scale. Each plotted log-frequency bucket shows its strongest measured FFT bin; this is not an SNR meter or a noise-only measurement.
+
+On **Listening modes**, select SAM, SAS or COH2-style, then choose **Carrier reference**:
+
+- **Native · SDR#** is the default and retains the established native carrier-lock path.
+- **Paired FIR · experimental** filters a narrow reference from channel IQ and explicitly delay-aligns the signal before unit-magnitude complex derotation.
+- **FFT smooth · experimental** uses a native FFT reference filter with H6a-inspired unwrapped phase interpolation across hops. It preserves signal magnitude at that seam. This is an adaptation for SDR# and is not a complete port of Linrad's receiver or FFT/H6 pipeline.
+
+Start with **100 Hz** reference width. The 20–300 Hz setting is nominal: FIR and FFT transition shapes differ. Narrower references reduce the range of offsets they can follow and take time to settle. Tune to the desired carrier first; selecting a reference does not separate co-channel programmes. Carrier fades, noise and a competing carrier inside the reference band can still give a poor result. Compare the same passage in Native, FIR and FFT rather than assuming one is always better.
+
+Both experimental references operate in **DSB**, after native AM CCC and before demodulation/audio Neural NR, using channel IQ at **8–96 kS/s**. SDR#'s own carrier locker is temporarily disabled for these references so the signal is not locked twice. Leaving the synchronous family, disabling AAP or closing SDR# restores the DSB flags still owned by AAP; manual overrides are respected. Unsupported rates fall back to the native reference. The receiver is not retuned and its IF bandwidth/CCC settings are preserved. Changing reference/width, tuning or starting a stream resets reference history and can briefly interrupt audio.
+
+The status reports acquisition, reference coasting and added **IF delay**. Coasting detects a reference magnitude collapse relative to recent history and continues the last phase/frequency estimate; it is not a verified RF-lock flag, SNR or station-ID confidence. Added delay depends on input rate/filter construction and is reported separately from AAP's audio presentation delay. SAM remains mono with Neural NR; SAS/COH2-style retain the existing mono fallback when native Audio Neural NR has collapsed the sidebands. The compact panel identifies an active FIR/FFT reference while keeping its existing controls.
+
+The successful 0.7.2 power-line stream conditioning and all existing EQ, Pan/L-C-R, sideband preference/Equal, custom-preset deletion, Buzz Kill and drifting-interference controls are retained. The new references remain experimental; neither is a station canceller, broadcast-stereo decoder or guaranteed weak-speech improvement.
+
+### 0.8.0 validation
+
+The Release build completed with zero warnings and errors. Each new reference passed 52 native SDR# checks in the current 1922 host, covering settings ownership, supported-mode fallback, actual Baseband File Player playback, native AM CCC, Neural NR and calibrated live EQ capture. Controlled CCC rejection remained above 50 dB with wanted IF level within 0.2 dB; this is a fixture result, not a field-cancellation claim. Thirty native controlled carrier cases cover clean, offset, weak, fading and co-channel inputs at three reference widths, with finite output and zero measured steady managed allocation. Clean restart retains the new preferences. The dark and light Studio layouts were visually inspected.
+
+An isolated March 1922 beta also passed the FFT-reference playback/CCC compatibility suite, without Neural NR (that host does not include it). Its COH2 reconstruction has an existing one-audio-sample L/R phase skew in the tested path: approximately 27 dB separation at 700 Hz and 19 dB at 1.7 kHz, with both Native and FFT references. The current host passes the stricter 40 dB controlled separation floor. The March compatibility check uses an explicitly lower 15 dB floor; it must not be read as matching the current host. For the best COH2 channel separation, use the current SDR# build. SAM and SAS playback are also checked. Pulse-repair DSP and its 0.7.2 rate adapter are unchanged.
+
+These checks establish integration, calibration and bounded operation, not improved weak-speech intelligibility or superiority to Native. Physical live receivers, long sessions, every rate/DPI combination and real-world carrier fades remain field tests. See VALIDATION.json for the tested binary and exact scope.
 
 ## New in 0.7.2: automatic Pulse Repair stream conditioning
 
@@ -35,7 +63,7 @@ The compact panel places Preset and Listening Mode on separate full-width rows. 
 
 The full interface restores horizontal navigation dividers, clearly marked tabs, shaded rounded repair modules, slim sliders and cleaner graph typography. Listening Modes includes separate **L / R routing cards** that update with the effective mode, including synchronous mono, split sidebands, I/Q, sum/difference presentations and native/Neural NR fallback. Pan annotations show when a channel is being mixed or muted. These cards describe routing; they are not audio-level meters or a measurement of stereo separation. The underlying processing is unchanged.
 
-Each noise-repair module retains its existing settings. **Status details** expands the original selectable readout, keeping engineering diagnostics available without filling the normal view. Help tips wrap into small readable boxes, and clicking ? still opens a persistent explanation. Read-only repair spectra use one common vertical range derived from the unmodified input frame; changing Before/After/Removed views does not rescale the output independently. The EQ response remains a calculated transfer curve, not a live audio spectrum. An optional live-spectrum overlay is a follow-up idea and is not included here.
+Each noise-repair module retains its existing settings. **Status details** expands the original selectable readout, keeping engineering diagnostics available without filling the normal view. Help tips wrap into small readable boxes, and clicking ? still opens a persistent explanation. Read-only repair spectra use one common vertical range derived from the unmodified input frame; changing Before/After/Removed views does not rescale the output independently. In 0.7.1 the EQ response was a calculated transfer curve only; 0.8.0 adds the optional live audio overlay described above.
 
 ## New in 0.7.0: Studio interface
 
@@ -49,7 +77,7 @@ The EQ plot computes the actual native tone-filter impulse response at the curre
 
 Noise Repair offers live **Before**, **After**, **Overlay** and **Removed signal** spectra for the selected repair. Choose power-line pulses or drifting interference at the IF stage, or Buzz Kill at the audio stage. Buzz Kill can display either input channel (LSB/USB in native DSB binaural/SAS). Read-only display taps surround the selected processor; they do not modify the recording or receiver samples. Fixed frame delay is aligned for IF comparisons. The removed spectrum is calculated from the sample difference, not by subtracting two dB traces; it can contain wanted detail and filter phase changes. It is a diagnostic display, not an isolated noise estimate or a speech-quality score. These spectra are not an audio audition of the removed signal.
 
-The plot uses a shared input-derived level scale and labels the current sample rate/bin spacing. With no running input, an inactive repair or stale input, it says so. Display analysis runs only while the full Noise Repair panel is visible; hiding Studio does not disable any repair. Existing settings keys and DSP implementations are retained. The research paired-FIR and FFT/H6 engines are **not** included in this UI release.
+The repair plot uses a shared input-derived level scale and labels the current sample rate/bin spacing. With no running input, an inactive repair or stale input, it says so. Repair display analysis runs only while the full Noise Repair panel is visible; hiding Studio does not disable any repair. The original 0.7.0 UI release did not include the research carrier-reference engines; see 0.8.0 above for the new experimental choices.
 
 ### 0.7.1 validation
 
@@ -174,7 +202,7 @@ On leaving this mode family, disabling AAP or closing SDR#, AAP restores the pri
 
 **With native Audio Neural NR on, SAM remains synchronous mono; SAS/COH2-style use native processed mono instead of claiming to recover the lost two-channel information.** The requested selection stays saved and two-channel output resumes when NR is off. For a different stereo listening presentation with Neural NR, choose either Audio quadrature mode. The native NR status is polled every 500 ms.
 
-**COH2-style is an initial coherent I/Q listening implementation, not a port of Linrad's full COH2 receiver.** Linrad's separate narrow carrier-reference filter and its controls are not implemented here. Q is the quadrature component, not a full FM discriminator and not AM broadcast stereo. This feature does not replace the separate C-QUAM decoder. Sideband preference is bypassed during COH2-style to preserve its I/Q relationship; the stored preference is retained.
+**COH2-style is a coherent I/Q listening implementation, not a port of Linrad's full COH2 receiver.** Native remains the default reference; 0.8.0 adds optional Paired FIR and FFT smooth references before DSB demodulation. The final I/Q presentation still reconstructs from native sideband audio. Q is the quadrature component, not a full FM discriminator and not AM broadcast stereo. This feature does not replace the separate C-QUAM decoder. Sideband preference is bypassed during COH2-style to preserve its I/Q relationship; the stored preference is retained.
 
 Changing native carrier-lock/Binaural settings can disturb CCC briefly. Let cancellation settle before comparing. A coherent reference does not separate every co-channel station or guarantee better intelligibility; compare the same weak ID in several listening modes.
 
