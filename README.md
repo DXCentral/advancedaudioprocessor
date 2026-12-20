@@ -1,6 +1,6 @@
-# Advanced Audio Processing for SDR# — Studio preview 0.8.0
+# Advanced Audio Processing for SDR# — Studio preview 0.8.1
 
-Preset-driven listening EQ for SDR# 1922 Beta on Windows x64 / .NET 10. Includes a traditional 15-band equalizer, MW/FM/NOAA Weather Radio presets, custom presets, A/B comparisons, quadrature listening modes, sideband preference, Pan and experimental model-based impulse repair.
+Preset-driven listening EQ for compatible SDR# 1922 Beta / .NET 10 interfaces. The DLL is AnyCPU; Windows x64 SDR# is recommended. AnyCPU is not a guarantee of reliable 32-bit operation. Includes a traditional 15-band equalizer, MW/FM/NOAA Weather Radio presets, custom presets, A/B comparisons, quadrature listening modes, sideband preference, Pan and experimental model-based impulse repair.
 
 ## Install
 
@@ -15,7 +15,40 @@ Existing Audio EQ users: replace the same `SDRSharp.AudioEQ.dll` with this build
 
 ## Installed version
 
-**0.8.0.0** is visible in both the compact docked panel and full interface, and in the floating-window title and Show/Hide caption.
+**0.8.1.0** is visible in both the compact docked panel and full interface, and in the floating-window title and Show/Hide caption.
+
+## New in 0.8.1: Pulse Repair follows narrow bandwidths
+
+A 2 MS/s recording can feed the IF repair at **7.8125 kS/s with a 6 kHz
+filter**, or **15.625 kS/s with a 7.410 kHz filter**. Version 0.8.0 bypassed
+the former because it was below its 8 kS/s input guard. The repair was enabled
+but not processing. It could also retain stale activity values from a
+previously supported rate.
+
+Pulse Repair now accepts channel IQ at **1–192 kS/s**. Streams below 8 kS/s
+are automatically resampled up to a suitable processing rate and back, without
+changing SDR#'s bandwidth, center frequency or mode. In the tested 2 MS/s
+case, both 3.90625 and 7.8125 kS/s use the established 15.625 kS/s engine.
+Wider accepted streams can use a larger analysis frame. Existing 8–96 kS/s
+processing paths retain their previous behavior. These are **channel IQ rates**,
+not the full recording/receiver sample rate.
+
+The Noise Repair card reports the automatic processing rate, added delay, or
+the actual unavailable input rate. Invalid/bypassed rates no longer display
+stale repair activity. Changing bandwidth rebuilds the repair automatically;
+allow it to relearn briefly. Start around **50–75%**. Rate adaptation adds
+latency at narrow settings, which the display reports; changing path delay can
+require native CCC to settle again.
+
+Native x64 SDR# tests cover the supplied converted Outer Banks file at filters
+from 1 to 96 kHz and controlled wanted AM plus impulsive interference. See
+VALIDATION.json for exact cases and scope. Processing support is not a promise
+that every noise source disappears at every bandwidth. Very narrow filters
+already smear impulses and discard useful noise-reference information. Very
+wide inputs also need representative field tests. Extreme 100% settings can
+affect wanted modulation, including clean control signals; moderate settings
+preserve the tested controls much better. Filtered carrier-reference engines,
+Buzz Kill and other independent processors retain their own rate limits.
 
 ## New in 0.8.0: live EQ spectrum and filtered carrier references
 
